@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Compose DLP — Sensitive Data Alert",
+  "version": "1.0.0",
+  "description": "Flags likely PII (SSN/credit card/API key/phone shapes) in messages sent to Claude or ChatGPT and reports a masked snippet — never the actual message text — to your organization's Compose DLP dashboard.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://claude.ai/*",
+    "https://chatgpt.com/*",
+    "https://chat.openai.com/*",
+    "https://api.compose-dlp.example.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://claude.ai/*",
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*"
+      ],
+      "js": ["patterns.js", "content-script.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_page": "options.html",
+  "storage": {
+    "managed_schema": "managed_schema.json"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "compose-dlp@your-company.example",
+      "strict_min_version": "109.0"
+    }
+  }
+}

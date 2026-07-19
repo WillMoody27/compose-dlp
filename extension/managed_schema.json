@@ -1,0 +1,15 @@
+{
+  "type": "object",
+  "properties": {
+    "apiUrl": {
+      "title": "Compose DLP API endpoint",
+      "description": "Where this browser reports alerts, e.g. https://api.your-compose-dlp-host.example.com",
+      "type": "string"
+    },
+    "apiKey": {
+      "title": "Compose DLP API key",
+      "description": "Authenticates this browser to your organization's account. Found on the Setup page after signing up.",
+      "type": "string"
+    }
+  }
+}

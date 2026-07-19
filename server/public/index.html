@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Compose DLP</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    margin: 0;
+    background: #f5f5f7;
+    color: #1d1d1f;
+  }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  p.sub { color: #666; margin: 2px 0 0; font-size: 13px; }
+  p.desc { color: #777; margin: 0 0 12px; font-size: 12.5px; line-height: 1.5; }
+
+  button, input, select { font-family: inherit; font-size: 13px; }
+  button {
+    padding: 7px 14px;
+    border: none;
+    border-radius: 6px;
+    background: #007aff;
+    color: white;
+    cursor: pointer;
+  }
+  button:hover { filter: brightness(0.95); }
+  button.secondary { background: #e5e5ea; color: #1d1d1f; }
+  button.danger { background: #fde2e2; color: #a02222; }
+  button.tiny { padding: 4px 10px; font-size: 12px; }
+
+  input {
+    padding: 8px 10px;
+    border: 1px solid #d4d4d9;
+    border-radius: 6px;
+    width: 100%;
+  }
+  label { display: block; font-size: 12px; color: #666; margin: 12px 0 4px; }
+
+  .card {
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  /* ---------- Auth screen ---------- */
+  #auth-screen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+  }
+  .auth-card { width: 340px; }
+  .auth-toggle {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #eee;
+  }
+  .auth-toggle button {
+    background: none;
+    color: #999;
+    padding: 8px 0;
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+  }
+  .auth-toggle button.active { color: #007aff; border-bottom-color: #007aff; font-weight: 600; }
+  #auth-error { color: #a02222; font-size: 12.5px; margin-top: 10px; min-height: 16px; }
+
+  /* ---------- App shell ---------- */
+  #app-screen { display: none; }
+  .app-shell { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 200px;
+    flex-shrink: 0;
+    background: #1c1c1e;
+    color: #e5e5ea;
+    padding: 22px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sidebar .brand { color: white; font-weight: 700; font-size: 15px; padding: 0 10px 20px; }
+  .nav-item {
+    background: transparent;
+    color: #c7c7cc;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-align: left;
+    cursor: pointer;
+    width: 100%;
+    font-size: 13.5px;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.07); filter: none; }
+  .nav-item.active { background: #007aff; color: white; }
+  .sidebar-footer { margin-top: auto; }
+  .sidebar-footer .company-name { color: #999; font-size: 11.5px; padding: 0 10px 8px; }
+
+  .content { flex: 1; padding: 28px; max-width: 900px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  table { width: 100%; border-collapse: collapse; background: white; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid #eee; }
+  th { background: #fafafa; color: #666; font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  .table-scroll {
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    overflow: auto;
+    max-height: 480px;
+  }
+  .empty { color: #999; padding: 20px; text-align: center; }
+
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .pill.pending { background: #fff4d6; color: #8a6d00; }
+  .pill.completed { background: #e2f6e6; color: #1a7a34; }
+
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row + .row { margin-top: 10px; }
+
+  code.block {
+    display: block;
+    background: #1c1c1e;
+    color: #e5e5ea;
+    padding: 14px;
+    border-radius: 8px;
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin: 10px 0;
+  }
+  .key-display {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #f5f5f7;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-family: ui-monospace, monospace;
+    font-size: 12.5px;
+  }
+</style>
+</head>
+<body>
+
+  <!-- ---------- Auth screen ---------- -->
+  <div id="auth-screen">
+    <div class="card auth-card">
+      <div class="auth-toggle">
+        <button id="tab-login" class="active" onclick="switchAuthTab('login')">Sign in</button>
+        <button id="tab-signup" onclick="switchAuthTab('signup')">Create account</button>
+      </div>
+
+      <div id="login-form">
+        <label for="login-email">Email</label>
+        <input type="email" id="login-email">
+        <label for="login-password">Password</label>
+        <input type="password" id="login-password">
+        <button style="margin-top: 16px; width: 100%;" onclick="login()">Sign in</button>
+      </div>
+
+      <div id="signup-form" style="display: none;">
+        <label for="signup-company">Company name</label>
+        <input type="text" id="signup-company">
+        <label for="signup-email">Email</label>
+        <input type="email" id="signup-email">
+        <label for="signup-password">Password</label>
+        <input type="password" id="signup-password">
+        <p class="desc" style="margin-top: 8px;">At least 8 characters. This creates your company account and its API key.</p>
+        <button style="width: 100%;" onclick="signup()">Create account</button>
+      </div>
+
+      <div id="auth-error"></div>
+    </div>
+  </div>
+
+  <!-- ---------- App screen ---------- -->
+  <div id="app-screen">
+    <div class="app-shell">
+      <nav class="sidebar">
+        <div class="brand">Compose DLP</div>
+        <button class="nav-item active" id="nav-alerts" onclick="switchView('alerts')">Alerts</button>
+        <button class="nav-item" id="nav-setup" onclick="switchView('setup')">Setup</button>
+        <div class="sidebar-footer">
+          <div class="company-name" id="sidebar-company"></div>
+          <button class="secondary" style="width: 100%;" onclick="logout()">Log out</button>
+        </div>
+      </nav>
+
+      <main class="content">
+        <div id="view-alerts" class="view active">
+          <h2>Alerts</h2>
+          <p class="desc">
+            Local pattern-matches from the browser extension, checked when a message is sent to Claude or
+            ChatGPT. Metadata only — masked snippet and which pattern matched, never the actual message text.
+            Treat every alert as a lead worth a look, not proof of a violation.
+          </p>
+          <div class="card row" style="margin-bottom: 12px;">
+            <span>Show:</span>
+            <select id="alert-filter" onchange="renderAlerts()">
+              <option value="unacknowledged">Unacknowledged only</option>
+              <option value="all">All</option>
+            </select>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Reporter</th><th>Pattern</th><th>Masked snippet</th><th>Site</th><th>Detected</th><th></th></tr></thead>
+              <tbody id="alert-rows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="view-setup" class="view">
+          <h2>Setup</h2>
+          <p class="desc">Install the browser extension, then configure it with the API endpoint and key below.</p>
+
+          <div class="card" style="margin-bottom: 16px;">
+            <h2 style="font-size: 14px;">Your API key</h2>
+            <div class="key-display">
+              <span id="api-key-display">••••••••••••••••••••••••••••••••••••••••</span>
+              <button class="tiny secondary" onclick="toggleKeyVisibility()" id="toggle-key-btn">Show</button>
+              <button class="tiny secondary" onclick="copyApiKey()">Copy</button>
+            </div>
+            <p class="desc" style="margin-top: 10px;">
+              Anyone with this key can post alerts as your company. If it leaks, rotate it below —
+              the old key stops working immediately.
+            </p>
+            <button class="danger tiny" onclick="rotateKey()">Rotate key</button>
+          </div>
+
+          <div class="card" style="margin-bottom: 16px;">
+            <h2 style="font-size: 14px;">Option A: centrally managed (recommended)</h2>
+            <p class="desc">
+              If your organization manages Chrome via Google Admin console (Chrome Browser Cloud Management) or
+              Firefox via enterprise policy, push this configuration alongside the extension install — no
+              per-user setup needed.
+            </p>
+            <code class="block" id="managed-policy-snippet"></code>
+          </div>
+
+          <div class="card">
+            <h2 style="font-size: 14px;">Option B: manual (per browser)</h2>
+            <p class="desc">
+              Without central policy management: install the extension, open its options page, and enter these
+              two values.
+            </p>
+            <div class="row"><strong style="font-size: 12.5px; width: 110px;">API endpoint</strong><span id="manual-endpoint" style="font-family: ui-monospace, monospace; font-size: 12.5px;"></span></div>
+            <div class="row"><strong style="font-size: 12.5px; width: 110px;">API key</strong><span style="font-family: ui-monospace, monospace; font-size: 12.5px;">(same key as above)</span></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    let currentCompany = null;
+    let showingKey = false;
+
+    // ---------- Auth ----------
+
+    function switchAuthTab(tab) {
+      document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+      document.getElementById('tab-signup').classList.toggle('active', tab === 'signup');
+      document.getElementById('login-form').style.display = tab === 'login' ? '' : 'none';
+      document.getElementById('signup-form').style.display = tab === 'signup' ? '' : 'none';
+      document.getElementById('auth-error').textContent = '';
+    }
+
+    async function login() {
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        document.getElementById('auth-error').textContent = data.error;
+        return;
+      }
+      await enterApp();
+    }
+
+    async function signup() {
+      const companyName = document.getElementById('signup-company').value.trim();
+      const email = document.getElementById('signup-email').value.trim();
+      const password = document.getElementById('signup-password').value;
+      const res = await fetch('/api/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ companyName, email, password }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        document.getElementById('auth-error').textContent = data.error;
+        return;
+      }
+      await enterApp();
+    }
+
+    async function logout() {
+      await fetch('/api/logout', { method: 'POST' });
+      currentCompany = null;
+      document.getElementById('app-screen').style.display = 'none';
+      document.getElementById('auth-screen').style.display = 'flex';
+    }
+
+    async function enterApp() {
+      const res = await fetch('/api/me');
+      const data = await res.json();
+      if (!data.ok) {
+        document.getElementById('auth-screen').style.display = 'flex';
+        document.getElementById('app-screen').style.display = 'none';
+        return;
+      }
+      currentCompany = data.company;
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app-screen').style.display = 'block';
+      document.getElementById('sidebar-company').textContent = currentCompany.name;
+      renderSetup();
+      await loadAlerts();
+    }
+
+    // ---------- Nav ----------
+
+    function switchView(view) {
+      document.getElementById('view-alerts').classList.toggle('active', view === 'alerts');
+      document.getElementById('view-setup').classList.toggle('active', view === 'setup');
+      document.getElementById('nav-alerts').classList.toggle('active', view === 'alerts');
+      document.getElementById('nav-setup').classList.toggle('active', view === 'setup');
+    }
+
+    // ---------- Setup view ----------
+
+    function renderSetup() {
+      if (!currentCompany) return;
+      const origin = window.location.origin;
+      document.getElementById('manual-endpoint').textContent = origin;
+      document.getElementById('managed-policy-snippet').textContent = JSON.stringify(
+        { apiUrl: origin, apiKey: currentCompany.apiKey },
+        null,
+        2
+      );
+      updateKeyDisplay();
+    }
+
+    function updateKeyDisplay() {
+      const el = document.getElementById('api-key-display');
+      el.textContent = showingKey ? currentCompany.apiKey : '•'.repeat(currentCompany.apiKey.length);
+      document.getElementById('toggle-key-btn').textContent = showingKey ? 'Hide' : 'Show';
+    }
+
+    function toggleKeyVisibility() {
+      showingKey = !showingKey;
+      updateKeyDisplay();
+    }
+
+    function copyApiKey() {
+      navigator.clipboard.writeText(currentCompany.apiKey);
+      alert('API key copied.');
+    }
+
+    async function rotateKey() {
+      if (!confirm('Rotate your API key? Every browser currently configured with the old key will stop reporting until reconfigured.')) return;
+      const res = await fetch('/api/company/rotate-key', { method: 'POST' });
+      const data = await res.json();
+      if (!data.ok) return alert('Error: ' + data.error);
+      currentCompany.apiKey = data.apiKey;
+      showingKey = true;
+      renderSetup();
+    }
+
+    // ---------- Alerts view ----------
+
+    let alertsCache = [];
+
+    async function loadAlerts() {
+      const res = await fetch('/api/alerts');
+      if (res.status === 401) return logout();
+      alertsCache = await res.json();
+      renderAlerts();
+    }
+
+    async function acknowledgeAlert(id) {
+      await fetch(`/api/alerts/${id}/acknowledge`, { method: 'POST' });
+      loadAlerts();
+    }
+
+    function renderAlerts() {
+      const filter = document.getElementById('alert-filter').value;
+      const filtered = filter === 'all' ? alertsCache : alertsCache.filter((a) => !a.acknowledged);
+      const rows = document.getElementById('alert-rows');
+      rows.innerHTML = '';
+
+      if (filtered.length === 0) {
+        const msg = alertsCache.length === 0 ? 'No alerts yet.' : 'No unacknowledged alerts.';
+        rows.innerHTML = `<tr><td colspan="6" class="empty">${msg}</td></tr>`;
+        return;
+      }
+
+      filtered.forEach((a) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${(a.reporterId || 'unknown').slice(0, 8)}…</td>
+          <td>${a.patternLabel}</td>
+          <td>${a.maskedSnippet || '—'}</td>
+          <td>${a.site || '—'}</td>
+          <td>${new Date(a.detectedAt).toLocaleString()}</td>
+          <td>${
+            a.acknowledged
+              ? '<span class="pill completed">Acknowledged</span>'
+              : `<button class="secondary tiny" onclick="acknowledgeAlert('${a.id}')">Acknowledge</button>`
+          }</td>
+        `;
+        rows.appendChild(tr);
+      });
+    }
+
+    // ---------- Boot ----------
+
+    enterApp();
+    setInterval(() => { if (currentCompany) loadAlerts(); }, 30000);
+  </script>
+</body>
+</html>

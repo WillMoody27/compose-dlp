@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Compose DLP — Settings</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    max-width: 420px;
+    margin: 40px auto;
+    color: #1d1d1f;
+  }
+  h1 { font-size: 16px; }
+  p.desc { color: #666; font-size: 13px; line-height: 1.5; }
+  label { display: block; font-size: 12px; color: #666; margin: 14px 0 4px; }
+  input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #d4d4d9;
+    border-radius: 6px;
+    font-size: 13px;
+    box-sizing: border-box;
+  }
+  button {
+    margin-top: 16px;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    background: #007aff;
+    color: white;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .managed-notice {
+    display: none;
+    background: #e0ecff;
+    color: #1a4a8a;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    margin-bottom: 10px;
+  }
+  .managed-notice.visible { display: block; }
+  #status { font-size: 12px; color: #1a7a34; margin-top: 8px; }
+</style>
+</head>
+<body>
+  <h1>Compose DLP Settings</h1>
+  <p class="desc">
+    Set the API endpoint this browser reports to. If your organization manages Chrome/Firefox
+    centrally, this may already be configured for you — see the notice below if so.
+  </p>
+  <div class="managed-notice" id="managed-notice">
+    This is centrally managed by your organization's IT policy — nothing to set here.
+  </div>
+  <div id="manual-config">
+    <label for="api-url">API endpoint</label>
+    <input type="text" id="api-url" placeholder="https://api.your-compose-dlp-host.example.com">
+    <label for="api-key">API key</label>
+    <input type="text" id="api-key" placeholder="found on your account's Setup page">
+    <button id="save">Save</button>
+    <div id="status"></div>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>
